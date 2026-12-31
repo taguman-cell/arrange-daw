@@ -1,5 +1,7 @@
 # 編曲体験用Web DAW（制作中）
 
+公開先：https://taguman-cell.github.io/arrange-daw/
+
 用意したトラックから使う音を選び、音量とパンを整えて編曲を体験するWebアプリです。
 今は、仮の30トラックで、Gt Cons（講座で録るギター）の「更新」と発表まで動く段階です。本番の音源は、まだ入っていません。
 
@@ -45,7 +47,7 @@ python3 tools/publish_guitar.py 1 ~/Desktop/guitar.wav
 送らずに確認だけするときは、最後に `--check` を付けます。リハーサルで公開までの時間を測るときは、`--url` に公開先のアドレスを付けます。
 
 ```bash
-python3 tools/publish_guitar.py 1 ~/Desktop/guitar.wav --url https://（公開先のアドレス）/
+python3 tools/publish_guitar.py 1 ~/Desktop/guitar.wav --url https://taguman-cell.github.io/arrange-daw/
 ```
 
 ### 学生に伝えること
