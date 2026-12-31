@@ -142,7 +142,7 @@ async function offerLoad() {
   const need = size(fixed.filter((t) => !have.has(loader.key(t.file))));
   $('load').hidden = false;
   $('load-text').textContent = need
-    ? `音源は合計 約${mb(size(fixed))}です。${need < size(fixed) ? `このうち約${mb(need)}を新しく受け取ります。` : ''}Wi-Fiでの読み込みをおすすめします。`
+    ? `音源は合計 約${mb(size(fixed))}です。${need < size(fixed) ? `このうち約${mb(need)}を新しく受け取ります。` : ''}`
     : '音源はこの端末に保存されています。用意ができたら、すぐに始められます。';
   $('load-btn').textContent = need ? '音源を読み込む' : '編曲を始める';
   $('load-btn').onclick = loadAll;
