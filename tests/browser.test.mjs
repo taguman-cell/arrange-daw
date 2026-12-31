@@ -443,6 +443,25 @@ await Promise.all([
     assert.match(await page.locator('#errors').textContent(), /2行目/);
   }),
 
+  run('スマホの横向きや拡大表示でも、「発表」「更新」が見え、発表の画面が収まる', async (page, url) => {
+    await load(page, url);
+    const see = async (...ids) => {
+      const { width, height } = page.viewportSize();
+      for (const id of ids) { const b = await page.locator(id).boundingBox(); assert.ok(b && b.x >= 0 && b.y >= 0 && b.x + b.width <= width && b.y + b.height <= height, `${width}×${height} ${id} ${JSON.stringify(b)}`); }
+    };
+    const sizes = [[667, 375], [800, 434], [360, 480], [900, 480], [360, 640]], room = 90; // トラックが2段ほど見える高さ
+    for (const [width, height] of sizes) {
+      await page.setViewportSize({ width, height }); await page.waitForTimeout(60);
+      await see('#present', '.pill.live button', '#reset', '#play', '#stage');
+      const h = await page.evaluate(() => document.getElementById('scroll').clientHeight - document.querySelector('#scroll').firstElementChild.firstElementChild.offsetHeight);
+      assert.ok(h >= room, `${width}×${height} トラックの場所 ${h}`);
+    }
+    await page.click('#present'); await page.evaluate(() => { navigator.mediaDevices.getUserMedia = () => Promise.reject(new Error('カメラなし')); });
+    await page.locator('dialog[open]').getByText('発表を読み込む').first().click();
+    await page.fill('#scan-url', `${url}#p1.demo.-W-8AQnjg4bjgrnjg4gAAACSSSSSSSSSSSSQ`); await page.click('#scan-form button'); await page.locator('#show-title').waitFor();
+    for (const [width, height] of sizes) { await page.setViewportSize({ width, height }); await page.waitForTimeout(60); await see('#show-title', '#show-add', '#show-exit', '#play', '#stage'); }
+   
+  }, { viewport: { width: 667, height: 375 }, hasTouch: true, isMobile: true }),
   run('指で縦にスクロールしても、つまみが動かない。ボタンは44px以上', async (page, url, { ctx }) => {
     await load(page, url);
     await page.locator('.fold').nth(4).tap();
