@@ -260,12 +260,16 @@ label { display: block; margin-bottom: 6px; } #give-form .d-btns { margin-top: 1
 #session-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; margin-bottom: 16px; } #session-list button { min-height: 52px; font-size: 16px; font-weight: 700; }
 #session-list [aria-pressed=true] { background: #a77fd6; border-color: #fff; color: #0d0e0f; } #session-list [aria-pressed=true]::before { content: "✓ "; }
 
-/* 発表中の画面：アレンジウィンドウの代わりに、名前と採用したトラックを大きく出す */
-body.showing :is(#status, #info, #stage) { display: none; }
-#show { flex: 1; min-height: 0; display: flex; flex-direction: column; margin: 3px; border: 1px solid #cfd1d2; border-radius: 6px; overflow: hidden; background: var(--lane); }
-#show-now { flex: 1; min-height: 0; overflow: auto; padding: 20px 16px; }
-#show-name { margin: 0; font-size: clamp(34px, 5.6vw, 104px); line-height: 1.15; overflow-wrap: anywhere; }
-#show-count { margin: 10px 0 16px; font-size: clamp(15px, 1.6vw, 28px); color: var(--sub); font-variant-numeric: tabular-nums; }
+/* 発表中の画面：読み込んだ編曲のアレンジウィンドウに、名前と一覧を付ける。body.big では、名前とトラック名だけを大きく出す */
+#middle { flex: 1; min-height: 0; display: flex; flex-direction: column; } .wide #middle { flex-direction: row; }
+body:not(.showing) :is(#show-head, #show-side), body:not(.big) #show-now { display: none; }
+body.showing #status, body.big :is(#stage, #info, #show-head) { display: none; }
+body.showing:not(.wide) #channel { display: none; }
+#show-head { flex: none; display: flex; align-items: baseline; gap: 4px 20px; flex-wrap: wrap; padding: 2px 12px 8px; }
+#show-title { margin: 0; font-size: clamp(22px, 3vw, 46px); line-height: 1.2; overflow-wrap: anywhere; }
+#show-now { flex: 1; min-height: 0; overflow: auto; padding: 20px 16px; margin: 3px; border: 1px solid #cfd1d2; border-radius: 6px; background: var(--lane); }
+#show-name { margin: 0 0 .3em; font-size: clamp(34px, 5.6vw, 104px); line-height: 1.15; overflow-wrap: anywhere; }
+#show-count { margin: 0; font-size: clamp(14px, 1.3vw, 20px); color: var(--sub); font-variant-numeric: tabular-nums; }
 #show-tracks { --fs: clamp(20px, 2.7vw, 50px); list-style: none; margin: 0; padding: 0; display: grid; gap: .5em; font-size: var(--fs); }
 #show-tracks.some { --fs: clamp(18px, 2.1vw, 40px); } #show-tracks.many { --fs: clamp(16px, 1.65vw, 32px); }
 #show-tracks li { display: grid; gap: .25em; }
@@ -273,7 +277,7 @@ body.showing :is(#status, #info, #stage) { display: none; }
 #show-tracks li > div { display: flex; flex-wrap: wrap; gap: .3em; }
 #show-tracks b { background: var(--c); color: #14181a; border-radius: 4px; padding: .12em .5em; line-height: 1.3; overflow-wrap: anywhere; }
 #show-tracks b.none { background: none; color: var(--sub); outline: 1px dashed var(--sub); outline-offset: -1px; font-weight: 400; }
-#show-side { flex: none; max-height: 42%; display: flex; flex-direction: column; background: var(--panel); border-top: 1px solid #55585b; }
+#show-side { flex: none; max-height: 36%; display: flex; flex-direction: column; background: var(--panel); border-top: 1px solid #55585b; }
 #show-list { flex: 1; min-height: 0; overflow: auto; list-style: none; margin: 0; padding: 8px; display: grid; gap: 4px; align-content: start; }
 #show-list li { display: flex; gap: 4px; }
 #show-list .go { flex: 1; display: flex; align-items: center; gap: 12px; text-align: left; padding: 6px 12px; font-size: 16px; overflow-wrap: anywhere; }
@@ -281,8 +285,9 @@ body.showing :is(#status, #info, #stage) { display: none; }
 #show-list .go[aria-current] { background: var(--pick); color: #0f1011; font-weight: 700; } #show-list .go[aria-current] span:first-child { color: inherit; }
 #show-list .del { flex: none; padding: 0; background: none; border-color: transparent; font-size: 20px; }
 #show-btns { flex: none; display: flex; flex-wrap: wrap; gap: 6px; padding: 8px; border-top: 1px solid var(--edge); } #show-btns button { flex: 1 0 auto; }
-.wide #show { flex-direction: row; } .wide #show-now { padding: 4vh 3.4vw; }
-.wide #show-side { width: clamp(240px, 22vw, 340px); max-height: none; border: 0; border-left: 1px solid #55585b; }
+.wide #show-now { padding: 4vh 3.4vw; }
+.wide #show-side { width: clamp(210px, 17vw, 300px); max-height: none; border: 0; }
+body:not(.wide) #show-big { display: none; }
 .wide #show-btns { flex-direction: column; }
 .wide #show-tracks li { grid-template-columns: 7.5em 1fr; align-items: baseline; }
 

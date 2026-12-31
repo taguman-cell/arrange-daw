@@ -69,18 +69,25 @@ export function makePresent(app) {
       engine.stop();
     }
     now = item;
-    document.body.classList.add('showing'); $('show').hidden = false;
+    document.body.classList.add('showing');
     put({ ...item.mix, cycle: { on: true, ...songRange(song) } });
+    // 使っているトラックのあるフォルダだけを開く
+    for (const g of song.groups) state.groups[g.id].open = rules.inGroup[g.id].some((t) => !state.tracks[t.id].mute);
+    $('scroll').scrollTop = 0;
     engine.seek(0); // 1小節前から。鳴らしている途中なら、次の編曲が頭から続けて鳴る
     app.refresh();
   }
+
+  // 名前と採用したトラックの名前だけを、大きく出す
+  function big(on) { document.body.classList.toggle('big', on); $('show-big').setAttribute('aria-pressed', on); $('show-big').textContent = on ? 'アレンジウィンドウを出す' : 'トラック名を大きく出す'; }
+  $('show-big').onclick = () => big(!document.body.classList.contains('big'));
 
   function leave() {
     if (!mine) return;
     engine.stop();
     put(mine);
     mine = now = null;
-    document.body.classList.remove('showing'); $('show').hidden = true;
+    document.body.classList.remove('showing'); big(false);
     if (hasMix(location.hash)) { try { history.replaceState(null, '', location.href.split('#')[0]); } catch { /* 残っても、開き直したときにまた出るだけ */ } }
     app.refresh();
   }
@@ -94,9 +101,9 @@ export function makePresent(app) {
       throw new ShareError(name ? `${name}の編曲です。今は${song.sessions[app.session() - 1]}を開いています。ページを開き直して、${name}を選んでから読み込んでください。` : '講座の回が分からない編曲です。学生の画面を開き直して、もう一度「発表用に出す」を押してください。');
     }
     const old = shows.find((s) => s.code === item.code);
-    if (old) return { item: old, fresh: false };
+    if (old) return { item: old };
     shows.push(item); store();
-    return { item, fresh: true };
+    return { item };
   }
   function remove(item) {
     const i = shows.indexOf(item);
@@ -108,7 +115,7 @@ export function makePresent(app) {
 
   function draw() {
     if (!now) return;
-    $('show-name').textContent = now.name || '名前なし';
+    $('show-name').textContent = $('show-title').textContent = now.name || '名前なし';
     let count = 0;
     $('show-tracks').replaceChildren(...song.groups.flatMap((g, i) => {
       const list = rules.inGroup[g.id].filter((t) => !state.tracks[t.id].mute);
@@ -129,7 +136,7 @@ export function makePresent(app) {
       const li = el('li'), b = el('button', 'go'), x = el('button', 'del', '×');
       b.append(el('span', '', String(i + 1)), el('span', '', s.name || '名前なし'));
       if (s === now) b.setAttribute('aria-current', 'true');
-      b.onclick = () => { if (s !== now) show(s); };
+      b.onclick = () => show(s); // 表示中のものを押すと、読み込んだときの状態に戻る
       x.setAttribute('aria-label', `${s.name || '名前なし'}を一覧から消す`);
       x.onclick = () => remove(s);
       li.append(b, x);
@@ -144,10 +151,11 @@ export function makePresent(app) {
 
   function take(text) {
     try {
-      const { item, fresh } = add(text), name = item.name || '名前なし';
-      say(fresh ? `「${name}」を読み込みました。続けて次も読み込めます。` : `「${name}」は、もう一覧にあります。`);
-      // 鳴らしている間は、今の発表をじゃましない
-      if (!now || !engine.playing) show(item); else draw();
+      const { item } = add(text);
+      // すぐにその編曲のアレンジウィンドウを出す。前の発表が鳴っていれば止める
+      engine.stop();
+      show(item);
+      $('scan-dialog').close();
       return true;
     } catch (e) {
       if (!(e instanceof ShareError)) throw e;

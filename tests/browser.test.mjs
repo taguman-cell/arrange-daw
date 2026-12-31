@@ -314,8 +314,13 @@ await Promise.all([
       await pc.locator('.fold').nth(3).click(); await pc.locator('.t:visible .m').first().click();
       const own = () => pc.evaluate(() => localStorage.getItem('henkyoku:' + Object.keys(localStorage).map((k) => /^henkyoku:(.+):shows$/.exec(k)?.[1]).find(Boolean)));
       await pc.click('#present'); await pc.click('#take');
-      await pc.getByText('「3班 たなか」を読み込みました').waitFor();
-      await pc.locator('#scan-dialog [data-close]').click();
+      // 読み取ると小窓が閉じ、その編曲のアレンジウィンドウが出る
+      await pc.locator('#show-title', { hasText: '3班 たなか' }).waitFor(); assert.equal(await pc.locator('#scan-dialog').isVisible(), false);
+      assert.ok(await pc.locator('#stage').isVisible()); assert.equal(await pc.locator('#status').isVisible(), false);
+      assert.equal(await row(pc, '仮ギター2').locator('.m').getAttribute('aria-pressed'), 'false'); assert.equal(await row(pc, '仮ギター2').locator('.vol output').textContent(), '−1.0 dB'); assert.equal(await row(pc, '仮ギター1').locator('.m').getAttribute('aria-pressed'), 'true');
+      assert.equal(await pc.locator('.t:visible').count(), 10, '使っているフォルダだけが開く');
+      // 説明のために触っても、一覧からもう一度押せば元に戻る
+      await row(pc, '仮ギター2').locator('.m').click(); await pc.locator('#show-list .go').first().click(); assert.equal(await row(pc, '仮ギター2').locator('.m').getAttribute('aria-pressed'), 'false');
       await pc.waitForFunction(() => document.getElementById('scan-video').srcObject === null); // カメラが止まる
       const saved = await own(); assert.ok(saved);
       assert.equal(await pc.locator('#show-name').textContent(), '3班 たなか');
@@ -323,11 +328,13 @@ await Promise.all([
       assert.deepEqual(await names(), ['仮メロ', '仮ハモ', '仮ベース', '仮ドラム', 'Gt Cons（録音待ち）', '仮ギター2']);
       await pc.click('#play'); await pc.waitForFunction(() => document.getElementById('time').textContent.startsWith('0:01'));
 
-      // URLの貼り付け。鳴っている間は、今の発表のまま一覧に加わる
+      // URLの貼り付け。鳴っていた発表は止まり、新しい編曲が出る
+      await pc.click('#show-big'); assert.equal(await pc.locator('#stage').isVisible(), false); assert.ok(await pc.locator('#show-name').isVisible()); await pc.click('#show-big'); assert.ok(await pc.locator('#stage').isVisible());
       await page.tap('#give-back'); await page.fill('#give-name', ''); await page.getByText('QRコードを作る').tap(); const link2 = await page.inputValue('#give-url');
+      await pc.evaluate(() => { navigator.mediaDevices.getUserMedia = () => Promise.reject(new Error('カメラなし')); });
       await pc.click('#show-add'); await pc.fill('#scan-url', 'https://example.com/'); await pc.click('#scan-form button'); await pc.getByText('発表用のURLではありません').waitFor();
-      await pc.fill('#scan-url', link2); await pc.click('#scan-form button'); await pc.getByText('「名前なし」を読み込みました').waitFor(); await pc.locator('#scan-dialog [data-close]').click();
-      assert.equal(await pc.locator('#show-name').textContent(), '3班 たなか');
+      await pc.fill('#scan-url', link2); await pc.click('#scan-form button'); await pc.locator('#show-title', { hasText: '名前なし' }).waitFor(); assert.equal(await playing(pc), false);
+      await pc.locator('#show-list .go').nth(0).click(); await pc.click('#play'); await pc.waitForFunction(() => document.getElementById('time').textContent.startsWith('0:01'));
       await pc.locator('#show-list .go').nth(1).click(); assert.equal(await pc.locator('#show-name').textContent(), '名前なし');
       assert.equal(await playing(pc), true); assert.ok(await pos(pc) <= 1);
       await pc.click('#loop'); await pc.waitForTimeout(300); assert.equal(await own(), saved, '発表中に自分の編曲が書き換わった');
@@ -360,7 +367,7 @@ await Promise.all([
     await begin(page, 1); await page.waitForSelector('#play:not([disabled])');
     assert.match(await page.locator('#title').textContent(), /1回目/); assert.ok(!log.includes('/audio/gt-cons-2.wav'));
     await page.locator('.fold').nth(4).click(); await row(page, '仮ギター1').locator('.m').click(); const w1 = await wave(), c1 = await code('一回目の班');
-    await page.click('#present'); await page.click('#take'); await paste(c1); await page.getByText('を読み込みました').waitFor(); await page.locator('#scan-dialog [data-close]').click(); await page.click('#show-exit');
+    await page.click('#present'); await page.click('#take'); await paste(c1); await page.click('#show-exit');
 
     // 開き直すと前の回が選ばれている。2回目に変えると、編曲も一覧も新しく始まる
     await page.reload(); await page.waitForSelector('#load-btn:not([disabled])'); assert.equal(await page.locator('#session-list [aria-pressed=true]').textContent(), '1回目');
@@ -368,7 +375,7 @@ await Promise.all([
     await page.locator('.fold').nth(4).click(); assert.equal(await row(page, '仮ギター1').locator('.m').getAttribute('aria-pressed'), 'true'); assert.notEqual(await wave(), w1);
     await row(page, '仮ギター2').locator('.m').click(); await row(page, '仮ギター3').locator('.m').click();
     await page.click('#present'); await page.click('#take'); assert.equal(await page.locator('#show-list li').count(), 0);
-    await paste(c1); await page.getByText('1回目の編曲です').waitFor(); assert.equal(await page.locator('#show').isVisible(), false); await page.locator('#scan-dialog [data-close]').click();
+    await paste(c1); await page.getByText('1回目の編曲です').waitFor(); assert.equal(await page.locator('#show-side').isVisible(), false); await page.locator('#scan-dialog [data-close]').click();
 
     // 1回目に戻ると、1回目の編曲のまま
     await page.reload(); await begin(page, 1); await page.waitForSelector('#play:not([disabled])'); assert.equal(await page.locator('#adopted-n').textContent(), '6'); assert.equal(await wave(), w1);

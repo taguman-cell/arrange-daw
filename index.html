@@ -19,6 +19,8 @@
 </div>
 <dl id="info" hidden></dl>
 
+<div id="show-head"><h2 id="show-title"></h2><p id="show-count"></p></div>
+<div id="middle">
 <main id="stage" hidden>
   <aside id="channel" aria-label="チャンネル"></aside>
   <div id="project">
@@ -41,14 +43,13 @@
     </div>
   </div>
 </main>
+<section id="show-now" aria-label="名前と採用したトラック"><h2 id="show-name"></h2><ul id="show-tracks"></ul></section>
+<nav id="show-side" aria-label="発表の一覧">
+  <ol id="show-list"></ol>
+  <div id="show-btns"><button id="show-big" aria-pressed="false">トラック名を大きく出す</button><button id="show-add" class="main">発表を読み込む</button><button id="show-exit">自分の編曲に戻る</button></div>
+</nav>
+</div>
 
-<main id="show" hidden>
-  <section id="show-now" aria-live="polite"><h2 id="show-name"></h2><p id="show-count"></p><ul id="show-tracks"></ul></section>
-  <nav id="show-side" aria-label="発表の一覧">
-    <ol id="show-list"></ol>
-    <div id="show-btns"><button id="show-add" class="main">発表を読み込む</button><button id="show-exit">自分の編曲に戻る</button></div>
-  </nav>
-</main>
 
 <footer id="transport" hidden>
   <div id="keys">
