@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>端末の確認</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body><main id="app">
+<h1>端末の確認</h1>
+<p>MP3とWAVの位置のずれが、5ミリ秒以内に収まるかを測ります。音は出ません。</p>
+<button id="go" class="main">測る</button>
+<div id="out"></div>
+<p id="ua" style="font-size:13px;overflow-wrap:anywhere;margin-top:16px"></p>
+</main>
+<script type="module">
+import { runCheck } from './js/check.js';
+document.getElementById('ua').textContent = navigator.userAgent;
+document.getElementById('go').onclick = (e) => runCheck(e.target, document.getElementById('out'));
+</script>
+</body></html>

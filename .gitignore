@@ -1,0 +1,7 @@
+# 書き出したWAVの元データは入れない（講座で録るギターだけは例外）
+*.wav
+!audio/gt-cons-*.wav
+!audio/check/click.wav
+__pycache__/
+.DS_Store
+node_modules/

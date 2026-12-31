@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>編曲アプリ（仮）</title>
+<meta name="claude:search" content="ブラウザで編曲を体験する簡易DAWの試作版。用意された約30トラックから使う音を選び、音量・パン・ミュート・ソロを調整して聴く。トラックリスト、小節のグリッド、チャンネルフェーダー、トランスポートが並ぶ濃いグレーの画面。">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="format-detection" content="telephone=no">
+<meta name="theme-color" content="#2b2c2e">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<h1 id="title">読み込んでいます…</h1>
+
+<div id="status" hidden>
+  <button id="reset"><span class="long">初期状態に戻す</span><span class="short">リセット</span></button>
+  <div id="pills"></div>
+  <button id="present">発表</button>
+</div>
+<dl id="info" hidden></dl>
+
+<main id="stage" hidden>
+  <aside id="channel" aria-label="チャンネル"></aside>
+  <div id="project">
+    <div id="scroll">
+      <div id="ruler">
+        <div id="corner"><details id="adopted"><summary><span>採用</span><b><span id="adopted-n"></span> / <span id="total-n"></span></b></summary><ul id="adopted-list"></ul></details></div>
+        <div id="time-ruler">
+        <div id="cycle" title="横に動かしてサイクル範囲を決める（押すとオン・オフ、2回押すと全体）"><div id="range"><i role="slider" tabindex="0" aria-label="サイクルの始まり"></i><i role="slider" tabindex="0" aria-label="サイクルの終わり"></i></div></div>
+        <div id="seek" role="slider" tabindex="0" aria-label="再生位置" aria-valuemin="1"><div id="seek-bars"></div><i id="seek-head"></i></div>
+        </div>
+      </div>
+      <div id="rows"></div>
+      <div id="filler"><div></div><div class="lane"><i></i></div></div>
+    </div>
+    <div id="zoombar">
+      <div id="hbar" aria-hidden="true"><i></i></div>
+      <button id="zoom-out" aria-label="横に縮小" title="横に縮小（Gキー）">−</button>
+      <input id="zoom" type="range" min="0" max="1" step="0.01" value="0" aria-label="横の拡大率">
+      <button id="zoom-in" aria-label="横に拡大" title="横に拡大（Hキー）">＋</button>
+    </div>
+  </div>
+</main>
+
+<main id="show" hidden>
+  <section id="show-now" aria-live="polite"><h2 id="show-name"></h2><p id="show-count"></p><ul id="show-tracks"></ul></section>
+  <nav id="show-side" aria-label="発表の一覧">
+    <ol id="show-list"></ol>
+    <div id="show-btns"><button id="show-add" class="main">発表を読み込む</button><button id="show-exit">自分の編曲に戻る</button></div>
+  </nav>
+</main>
+
+<footer id="transport" hidden>
+  <div id="keys">
+    <button id="to-head" aria-label="先頭に戻る" title="1小節目に戻る（もう一度押すと、その前の小節へ）"><svg viewBox="0 0 24 24"><path d="M5 5h2.5v14H5zM19 5v14L8.5 12z"/></svg></button>
+    <button id="loop" aria-label="サイクル再生" title="サイクル再生" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M12 6.5h4a5.5 5.5 0 0 1 0 11H8a5.5 5.5 0 0 1-5.3-7" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M13 2.2v8.6L7 6.5z"/></svg></button>
+    <button id="stop" aria-label="停止" title="停止（スペースキー）：再生を始めた位置に戻ります"><svg viewBox="0 0 24 24"><path d="M6 6h12v12H6z" fill="none" stroke="currentColor" stroke-width="2.6"/></svg></button>
+    <button id="play" aria-label="再生" title="再生（スペースキー）" disabled><svg viewBox="0 0 24 24"><path d="M7 5l12 7-12 7z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/></svg></button>
+  </div>
+  <div id="where"><span id="bar"></span><span id="time"></span></div>
+  <div id="tempo"></div>
+  <div id="out-meter" aria-hidden="true"><i></i></div>
+</footer>
+
+<div id="windows">
+  <section id="errors" class="win" role="alert" hidden><h2>曲の設定</h2><p></p></section>
+  <section id="load" class="win" hidden>
+    <h2>音源の読み込み</h2>
+    <p id="load-text"></p>
+    <div id="sessions" hidden><p>参加している回を選んでください。</p><div id="session-list"></div></div>
+    <button id="load-btn" class="main">音源を読み込む</button>
+    <div id="load-bar" hidden><progress id="load-progress" max="1" value="0" aria-label="読み込みの進み具合"></progress><span id="load-count"></span></div>
+  </section>
+  <section id="check" class="win" hidden><h2>端末の確認</h2><p>MP3とWAVの位置のずれを測ります。音は出ません。</p><button id="check-btn" class="main">測る</button><div id="check-out"></div></section>
+  <section id="live" class="win" role="status" hidden>
+    <h2 id="live-title"></h2><p id="live-text"></p>
+    <div class="d-btns"><button id="live-file">この端末のWAVを使う</button><button id="live-close" class="main">閉じる</button></div>
+    <input id="live-input" type="file" accept=".wav,audio/wav,audio/x-wav" hidden>
+  </section>
+  <section id="notice" class="win" role="status" hidden><p></p><button>閉じる</button></section>
+</div>
+
+<dialog id="reset-dialog" aria-labelledby="reset-q">
+  <p id="reset-q">音量、パン、ミュート、ソロ、サイクル範囲を、すべて最初の状態に戻します。よろしいですか？</p>
+  <div class="d-btns"><button id="reset-no">やめる</button><button id="reset-yes" class="main">最初の状態に戻す</button></div>
+</dialog>
+
+<dialog id="present-dialog" aria-label="発表">
+  <div class="choose"><button id="give">発表用に出す</button><button id="take">発表を読み込む</button></div>
+  <div class="d-btns"><button data-close>閉じる</button></div>
+</dialog>
+
+<dialog id="give-dialog" aria-label="発表用に出す">
+  <form id="give-form">
+    <label for="give-name">個人かグループの名前（空欄でもよい）</label>
+    <input id="give-name" type="text" autocomplete="off" enterkeyhint="done">
+    <p id="give-solo">ソロは発表に入りません。ミュートしていないトラックが、すべて鳴ります。</p>
+    <div class="d-btns"><button type="button" data-close>やめる</button><button class="main">QRコードを作る</button></div>
+  </form>
+  <div id="give-done" hidden>
+    <p id="give-title"></p>
+    <canvas id="give-qr" role="img" aria-label="発表用のQRコード"></canvas>
+    <div class="line"><input id="give-url" type="text" readonly aria-label="発表用のURL"><button id="give-copy">コピー</button></div>
+    <p id="give-copied" role="status"></p>
+    <div class="d-btns"><button id="give-back">名前を直す</button><button data-close class="main">閉じる</button></div>
+  </div>
+</dialog>
+
+<dialog id="scan-dialog" aria-label="発表を読み込む">
+  <video id="scan-video" muted playsinline hidden></video>
+  <p id="scan-msg" role="status"></p>
+  <form id="scan-form" class="line"><input id="scan-url" type="text" autocomplete="off" placeholder="URLを貼り付ける" aria-label="発表用のURL"><button>読み込む</button></form>
+  <div class="d-btns"><button data-close class="main">閉じる</button></div>
+</dialog>
+
+<noscript>このアプリを使うには、ブラウザのJavaScriptをオンにしてください。</noscript>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
